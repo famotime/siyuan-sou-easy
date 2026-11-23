@@ -329,7 +329,7 @@ describe('search panel replace toggle', () => {
 
     const panel = getPanelElement()
 
-    expect(panel.style.width).toBe('480px')
+    expect(panel.style.width).toBe('420px')
   })
 
   it('expands the panel width by dragging the left resize handle', async () => {

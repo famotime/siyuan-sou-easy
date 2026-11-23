@@ -12,8 +12,8 @@ import {
   PANEL_MARGIN,
 } from './layout-constants'
 
-const DEFAULT_PANEL_WIDTH = 480
-const MIN_PANEL_WIDTH = 360
+const DEFAULT_PANEL_WIDTH = 420
+const MIN_PANEL_WIDTH = 310
 const NON_DRAG_SELECTOR = [
   'input',
   'textarea',

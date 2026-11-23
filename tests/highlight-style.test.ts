@@ -33,7 +33,8 @@ describe('search highlight styling', () => {
   it('uses a compact vscode-like two-row toolbar when replace is expanded', () => {
     const stylesheet = readFileSync(resolve(__dirname, '../src/index.scss'), 'utf-8')
 
-    expect(stylesheet).toContain('--sfsr-toolbar-gap: 4px;')
+    expect(stylesheet).toContain('--sfsr-toolbar-gap: 2px;')
+    expect(stylesheet).toContain('--sfsr-row-gap: 4px;')
     expect(stylesheet).toContain('--sfsr-control-height: 24px;')
 
     expect(stylesheet).toContain('.sfsr-layout--replace-visible {')
@@ -44,7 +45,7 @@ describe('search highlight styling', () => {
     expect(stylesheet).toContain('align-self: stretch;')
 
     expect(stylesheet).toContain('.sfsr-main {')
-    expect(stylesheet).toContain('gap: var(--sfsr-toolbar-gap);')
+    expect(stylesheet).toContain('gap: var(--sfsr-row-gap) var(--sfsr-toolbar-gap);')
   })
 
   it('strengthens panel chrome in dark theme so the popup separates from document content', () => {
