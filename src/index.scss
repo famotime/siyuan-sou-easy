@@ -13,6 +13,7 @@
 
   --sfsr-primary: var(--b3-theme-primary);
   --sfsr-primary-light: var(--b3-theme-primary-lightest, color-mix(in srgb, var(--b3-theme-primary) 12%, transparent));
+  --sfsr-text-visited: #7c3aed;
 
   --sfsr-diff-del-bg: color-mix(in srgb, var(--b3-theme-error, #f5222d) 14%, transparent);
   --sfsr-diff-del-highlight: color-mix(in srgb, var(--b3-theme-error, #f5222d) 26%, transparent);
@@ -21,6 +22,16 @@
   --sfsr-diff-ins-bg: color-mix(in srgb, var(--b3-theme-success, #52c41a) 14%, transparent);
   --sfsr-diff-ins-highlight: color-mix(in srgb, var(--b3-theme-success, #52c41a) 26%, transparent);
   --sfsr-diff-ins-text: var(--b3-theme-success, #52c41a);
+}
+
+:root[data-theme-mode='dark'],
+body[data-theme-mode='dark'],
+html[data-theme-mode='dark'],
+body[data-theme-style='dark'],
+html[data-theme-style='dark'],
+body.b3-theme-dark,
+.b3-theme-dark {
+  --sfsr-text-visited: #c084fc;
 }
 
 /* 侧栏容器层叠上下文严格隔离：杜绝 Dock 内部任意元素向上溢出遮挡全局菜单和弹窗 */

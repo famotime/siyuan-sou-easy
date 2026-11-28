@@ -91,6 +91,8 @@ export async function executeGlobalSearch() {
     globalSearchState.results = sorted
     globalSearchState.totalDocCount = sorted.length
     globalSearchState.totalMatchCount = sorted.reduce((sum, d) => sum + d.totalCount, 0)
+    globalSearchState.selectedMatchId = undefined
+    globalSearchState.visitedMatchIds?.clear()
     globalSearchState.statusMessage = t('globalSearchStatus', {
       docCount: globalSearchState.totalDocCount,
       matchCount: globalSearchState.totalMatchCount,
@@ -103,6 +105,8 @@ export async function executeGlobalSearch() {
     globalSearchState.error = err.message || t('globalSearchFailed')
     globalSearchState.results = []
     globalSearchState.searchedQuery = raw
+    globalSearchState.selectedMatchId = undefined
+    globalSearchState.visitedMatchIds?.clear()
   } finally {
     inFlightSearchCount = Math.max(0, inFlightSearchCount - 1)
     if (inFlightSearchCount === 0) {

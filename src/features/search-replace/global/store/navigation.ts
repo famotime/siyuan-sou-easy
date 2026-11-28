@@ -294,6 +294,9 @@ export function scrollAndHighlightBlock(blockElement: HTMLElement, shouldFocus =
  */
 export async function navigateToGlobalMatch(match: GlobalMatchSnippet) {
   globalSearchState.selectedMatchId = match.matchId
+  if (match.matchId) {
+    globalSearchState.visitedMatchIds?.add(match.matchId)
+  }
   const plugin = getPluginInstance()
 
   try {

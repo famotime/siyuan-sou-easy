@@ -35,6 +35,7 @@ export function createInitialGlobalSearchState(): GlobalSearchStateModel {
     totalMatchCount: 0,
     totalDocCount: 0,
     selectedMatchId: undefined,
+    visitedMatchIds: new Set<string>(),
   }
 }
 
@@ -57,6 +58,8 @@ export function clearGlobalSearchResults() {
   globalSearchState.totalMatchCount = 0
   globalSearchState.statusMessage = undefined
   globalSearchState.error = undefined
+  globalSearchState.selectedMatchId = undefined
+  globalSearchState.visitedMatchIds?.clear()
 }
 
 export function toggleGlobalReplace() {

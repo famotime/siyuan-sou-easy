@@ -7,6 +7,7 @@ import {
   it,
 } from 'vitest'
 import {
+  clearGlobalSearchResults,
   collapseAllDocs,
   expandAllDocs,
   globalSearchState,
@@ -82,5 +83,16 @@ describe('global-search store', () => {
     expect(globalSearchState.options.pinyin).toBe(!initial)
     toggleGlobalOption('pinyin')
     expect(globalSearchState.options.pinyin).toBe(initial)
+  })
+
+  it('resets visitedMatchIds and selectedMatchId upon clearGlobalSearchResults', () => {
+    globalSearchState.selectedMatchId = 'some-match'
+    globalSearchState.visitedMatchIds.add('some-match')
+    expect(globalSearchState.visitedMatchIds.size).toBe(1)
+
+    clearGlobalSearchResults()
+
+    expect(globalSearchState.selectedMatchId).toBeUndefined()
+    expect(globalSearchState.visitedMatchIds.size).toBe(0)
   })
 })

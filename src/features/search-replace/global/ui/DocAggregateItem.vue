@@ -54,7 +54,10 @@
         v-for="match in doc.matches"
         :key="match.matchId"
         class="sfsr-match-item"
-        :class="{ 'sfsr-match-item--selected': isSelected(match.matchId) }"
+        :class="{
+          'sfsr-match-item--selected': isSelected(match.matchId),
+          'sfsr-match-item--visited': isVisited(match.matchId),
+        }"
         @click="onClickMatch(match)"
       >
         <span
@@ -132,6 +135,10 @@ function onClickMatch(match: GlobalMatchSnippet) {
 
 function isSelected(matchId: string) {
   return globalSearchState.selectedMatchId === matchId
+}
+
+function isVisited(matchId: string) {
+  return globalSearchState.visitedMatchIds?.has(matchId) ?? false
 }
 
 function formatBlockType(type: GlobalBlockType, match?: GlobalMatchSnippet): string {
@@ -263,6 +270,10 @@ function formatBlockType(type: GlobalBlockType, match?: GlobalMatchSnippet): str
   background-color: var(--sfsr-primary-light, var(--b3-theme-primary-lightest, rgba(66, 133, 244, 0.15)));
 }
 
+.sfsr-match-item--visited .sfsr-match-item__snippet {
+  color: var(--sfsr-text-visited, #7c3aed);
+}
+
 .sfsr-match-item__type-badge {
   font-size: 10px;
   padding: 1px 5px;
@@ -289,6 +300,7 @@ function formatBlockType(type: GlobalBlockType, match?: GlobalMatchSnippet): str
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+  transition: color 0.15s ease;
 }
 
 .sfsr-match-item__highlight {

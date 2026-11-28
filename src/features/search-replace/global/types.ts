@@ -137,4 +137,5 @@ export interface GlobalSearchStateModel {
   totalMatchCount: number
   totalDocCount: number
   selectedMatchId?: string
+  visitedMatchIds: Set<string>
 }

@@ -10,6 +10,10 @@ import {
   createApp,
   nextTick,
 } from 'vue'
+import {
+  globalSearchState,
+  resetGlobalSearchState,
+} from '@/features/search-replace/global/store'
 import DocAggregateItem from '@/features/search-replace/global/ui/DocAggregateItem.vue'
 
 describe('docAggregateItem badge rendering', () => {
@@ -315,5 +319,74 @@ describe('docAggregateItem badge rendering', () => {
 
     const titleEl = host!.querySelector('.sfsr-doc-item__title')
     expect(titleEl?.getAttribute('aria-label')).toBe('<b>/相同标题与路径</b>')
+  })
+
+  it('applies visited class when match is in visitedMatchIds and coexists with selected class', async () => {
+    resetGlobalSearchState()
+    const docData: DocAggregateNode = {
+      rootId: 'doc-visited-1',
+      boxId: 'box-1',
+      hpath: '/知识库/测试',
+      docTitle: '测试文档',
+      updated: '20261005120000',
+      created: '20261005120000',
+      collapsed: false,
+      totalCount: 2,
+      matches: [
+        {
+          matchId: 'match-1',
+          blockId: 'b-1',
+          rootId: 'doc-visited-1',
+          blockType: 'p',
+          matchedText: '测试',
+          prefixText: '',
+          suffixText: '',
+          previewText: '测试',
+          segments: [{ text: '测试', isMatch: true }],
+          fullContent: '测试',
+          sort: 0,
+          updated: '20261005120000',
+          created: '20261005120000',
+          hpath: '/知识库/测试',
+          box: 'box-1',
+          selectedForReplace: true,
+          startOffset: 0,
+          endOffset: 2,
+        },
+        {
+          matchId: 'match-2',
+          blockId: 'b-2',
+          rootId: 'doc-visited-1',
+          blockType: 'p',
+          matchedText: '高亮',
+          prefixText: '',
+          suffixText: '',
+          previewText: '高亮',
+          segments: [{ text: '高亮', isMatch: true }],
+          fullContent: '高亮',
+          sort: 1,
+          updated: '20261005120000',
+          created: '20261005120000',
+          hpath: '/知识库/测试',
+          box: 'box-1',
+          selectedForReplace: true,
+          startOffset: 0,
+          endOffset: 2,
+        },
+      ],
+    }
+
+    globalSearchState.visitedMatchIds.add('match-1')
+    globalSearchState.selectedMatchId = 'match-1'
+
+    app = createApp(DocAggregateItem, { doc: docData })
+    app.mount(host!)
+    await nextTick()
+
+    const matchItems = host!.querySelectorAll('.sfsr-match-item')
+    expect(matchItems[0].classList.contains('sfsr-match-item--visited')).toBe(true)
+    expect(matchItems[0].classList.contains('sfsr-match-item--selected')).toBe(true)
+    expect(matchItems[1].classList.contains('sfsr-match-item--visited')).toBe(false)
+    expect(matchItems[1].classList.contains('sfsr-match-item--selected')).toBe(false)
   })
 })

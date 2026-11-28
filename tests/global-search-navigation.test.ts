@@ -9,6 +9,7 @@ import {
   vi,
 } from 'vitest'
 import {
+  globalSearchState,
   navigateToGlobalMatch,
   scrollAndHighlightBlock,
 } from '@/features/search-replace/global/store'
@@ -217,6 +218,43 @@ describe('global search match navigation and full-document highlighting', () => 
       expect(checkFoldSpy).toHaveBeenCalledWith('folded-1')
       expect(unfoldSpy).toHaveBeenCalledWith('folded-1')
       expect(openTab).toHaveBeenCalledTimes(1)
+    })
+
+    it('records matchId into visitedMatchIds upon navigation', async () => {
+      const targetBlock = document.createElement('div')
+      targetBlock.setAttribute('data-node-id', 'p-visited-target')
+      targetBlock.scrollIntoView = vi.fn()
+      document.body.appendChild(targetBlock)
+      Object.defineProperty(targetBlock, 'offsetParent', {
+        configurable: true,
+        get: () => document.body,
+      })
+
+      const match: GlobalMatchSnippet = {
+        matchId: 'doc-visited:p-visited-target:0',
+        blockId: 'p-visited-target',
+        rootId: 'doc-visited',
+        blockType: 'p',
+        matchedText: '测试',
+        prefixText: '',
+        suffixText: '',
+        previewText: '测试',
+        segments: [],
+        fullContent: '测试',
+        sort: 0,
+        updated: '20261023120000',
+        created: '20261023120000',
+        hpath: '/测试',
+        box: 'box-1',
+        selectedForReplace: true,
+        startOffset: 0,
+        endOffset: 2,
+      }
+
+      await navigateToGlobalMatch(match)
+
+      expect(globalSearchState.selectedMatchId).toBe('doc-visited:p-visited-target:0')
+      expect(globalSearchState.visitedMatchIds.has('doc-visited:p-visited-target:0')).toBe(true)
     })
   })
 })
