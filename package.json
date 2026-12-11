@@ -1,7 +1,7 @@
 {
   "name": "siyuan-sou-easy",
   "type": "module",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "packageManager": "pnpm@10.18.3",
   "description": "A SiYuan plugin that adds VS Code style find-and-replace for documents.",
   "author": "QuincyZou",

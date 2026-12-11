@@ -2,7 +2,7 @@
   "name": "siyuan-sou-easy",
   "author": "Quincy Zou",
   "url": "https://github.com/famotime/siyuan-sou-easy",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minAppVersion": "3.5.7",
   "disabledInPublish": false,
   "backends": [
