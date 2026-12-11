@@ -17,6 +17,7 @@ describe('default hotkey settings', () => {
     const plugin = new PluginClass()
 
     await expect(loadSettings(plugin)).resolves.toEqual(expect.objectContaining({
+      globalSearchHotkey: 'Ctrl+F10',
       panelHotkey: 'Ctrl+F11',
       replacePanelHotkey: 'Ctrl+F12',
     }))

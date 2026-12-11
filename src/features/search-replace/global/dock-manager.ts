@@ -12,7 +12,10 @@ let currentDockContainer: HTMLElement | null = null
 let searchInputElement: HTMLInputElement | null = null
 let focusSearchTimer = 0
 
-const DOCK_TAB_SELECTOR = '[data-type="siyuan-sou-easy-dock-tab"]'
+export const GLOBAL_SEARCH_DOCK_TAB_TYPE = 'siyuan-sou-easy-dock-tab'
+export const GLOBAL_SEARCH_DOCK_KEYMAP_KEY = `siyuan-sou-easy${GLOBAL_SEARCH_DOCK_TAB_TYPE}`
+
+const DOCK_TAB_SELECTOR = `[data-type="${GLOBAL_SEARCH_DOCK_KEYMAP_KEY}"], [data-type="${GLOBAL_SEARCH_DOCK_TAB_TYPE}"]`
 
 function findDockTabButton(): HTMLElement | null {
   return document.querySelector<HTMLElement>(DOCK_TAB_SELECTOR)

@@ -18,6 +18,7 @@ import { createEditorContextFromProtyleLike } from '@/features/search-replace/ed
 import {
   closeGlobalSearchDockAndReturnFocus,
   destroyGlobalSearchDock,
+  GLOBAL_SEARCH_DOCK_TAB_TYPE,
   initGlobalSearchDock,
   toggleGlobalSearchDock,
 } from '@/features/search-replace/global/dock-manager'
@@ -229,27 +230,17 @@ export default class FriendlySearchReplacePlugin extends Plugin {
     })
     panelCommands.forEach((command) => this.addCommand(command))
 
-    if (!this.isMobile) {
-      this.addCommand({
-        callback: () => {
-          toggleGlobalSearchDock(false)
-        },
-        hotkey: this.toRegisteredHotkey(this.settingsData.globalSearchHotkey || 'Ctrl+Shift+F'),
-        langKey: 'openGlobalSearch',
-      })
-    }
-
     if (!this.isMobile && typeof (this as any).addDock === 'function') {
       this.addDock({
         config: {
-          hotkey: this.toRegisteredHotkey(this.settingsData.globalSearchHotkey || 'Ctrl+Shift+F'),
+          hotkey: this.toRegisteredHotkey(this.settingsData.globalSearchHotkey || DEFAULT_SETTINGS.globalSearchHotkey),
           icon: SEARCH_REPLACE_TOP_BAR_ICON_ID,
           position: 'RightTop',
           size: {
             height: 0,
             width: 340,
           },
-          title: this.i18n.globalSearchDockTitle || '搜 easy 全库搜索',
+          title: this.i18n.globalSearchDockTitle || '全库搜索与替换 (侧边栏)',
         },
         data: {},
         destroy: () => {
@@ -260,7 +251,7 @@ export default class FriendlySearchReplacePlugin extends Plugin {
             initGlobalSearchDock(dock.element)
           }
         },
-        type: 'siyuan-sou-easy-dock-tab',
+        type: GLOBAL_SEARCH_DOCK_TAB_TYPE,
       })
     }
 

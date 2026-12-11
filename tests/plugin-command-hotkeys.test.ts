@@ -69,7 +69,7 @@ vi.mock('@/settings', () => ({
   DEFAULT_SETTINGS: {
     debugLog: false,
     defaultReplaceVisible: false,
-    globalSearchHotkey: 'Ctrl+Shift+F',
+    globalSearchHotkey: 'Ctrl+F10',
     includeCodeBlock: false,
     minimapVisible: false,
     panelHotkey: 'Ctrl+F11',
@@ -130,6 +130,7 @@ describe('plugin command hotkeys', () => {
         customHotkey: '⌥⇧⌘H',
       }),
     ]))
+    expect(plugin.commands.find((command) => command.langKey === 'openGlobalSearch')).toBeUndefined()
     expect(siyuan.adaptHotkey).toHaveBeenCalledWith('Ctrl+F11')
     expect(siyuan.adaptHotkey).toHaveBeenCalledWith('Ctrl+Alt+Shift+G')
     expect(siyuan.adaptHotkey).toHaveBeenCalledWith('Ctrl+F12')
@@ -355,10 +356,9 @@ describe('plugin command hotkeys', () => {
     const event = new KeyboardEvent('keydown', {
       bubbles: true,
       cancelable: true,
-      code: 'KeyF',
+      code: 'F10',
       ctrlKey: true,
-      key: 'f',
-      shiftKey: true,
+      key: 'F10',
     })
 
     const preventDefaultSpy = vi.spyOn(event, 'preventDefault')
@@ -382,7 +382,7 @@ describe('plugin command hotkeys', () => {
     await (plugin as any).applySettings({
       debugLog: false,
       defaultReplaceVisible: false,
-      globalSearchHotkey: 'Ctrl+Shift+F',
+      globalSearchHotkey: 'Ctrl+F10',
       includeCodeBlock: false,
       minimapVisible: false,
       panelHotkey: 'Ctrl+F',
@@ -418,5 +418,52 @@ describe('plugin command hotkeys', () => {
     expect(openPanel).not.toHaveBeenCalled()
 
     monacoContainer.remove()
+  })
+
+  it('resolves globalSearchHotkey from the SiYuan dock keymap entry', async () => {
+    const { default: FriendlySearchReplacePlugin } = await import('@/index')
+
+    window.siyuan = {
+      config: {
+        keymap: {
+          plugin: {
+            'siyuan-sou-easy': {
+              'siyuan-sou-easysiyuan-sou-easy-dock-tab': {
+                custom: 'Ctrl+F9',
+                default: 'Ctrl+F10',
+              },
+            },
+          },
+        },
+      },
+    } as any
+
+    const plugin = trackPlugin(new FriendlySearchReplacePlugin(pluginOptions))
+    plugin.i18n = {
+      addTopBarIcon: 'Friendly Search Replace',
+    }
+
+    await plugin.onload()
+
+    const dockTab = document.createElement('button')
+    dockTab.setAttribute('data-type', 'siyuan-sou-easysiyuan-sou-easy-dock-tab')
+    document.body.appendChild(dockTab)
+    const clickSpy = vi.spyOn(dockTab, 'click')
+
+    const event = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      code: 'F9',
+      ctrlKey: true,
+      key: 'F9',
+    })
+    const preventDefaultSpy = vi.spyOn(event, 'preventDefault')
+
+    document.body.dispatchEvent(event)
+
+    expect(preventDefaultSpy).toHaveBeenCalled()
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+
+    dockTab.remove()
   })
 })

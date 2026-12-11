@@ -39,7 +39,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
   preserveCase: false,
   extractAsBlockRef: false,
   searchOnEnter: false,
-  globalSearchHotkey: 'Ctrl+Shift+F',
+  globalSearchHotkey: 'Ctrl+F10',
 }
 
 export const SETTINGS_STORAGE = 'settings.json'

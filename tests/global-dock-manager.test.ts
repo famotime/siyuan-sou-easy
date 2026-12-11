@@ -89,4 +89,14 @@ describe('dock manager visibility states', () => {
     // 本 tab 已激活：点击 tab 按钮会被思源切换为折叠，因此必须只聚焦不点击
     expect(clickSpy).not.toHaveBeenCalled()
   })
+
+  it('matches SiYuan prefixed dock data-type attribute', () => {
+    tabButton.setAttribute('data-type', 'siyuan-sou-easysiyuan-sou-easy-dock-tab')
+    setActive(true)
+    expect(isGlobalSearchDockVisible()).toBe(true)
+
+    setActive(false)
+    toggleGlobalSearchDock(false)
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+  })
 })
