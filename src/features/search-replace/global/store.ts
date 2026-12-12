@@ -14,6 +14,13 @@ export {
   scrollAndHighlightTableRow,
 } from './store/navigation'
 export {
+  cancelGlobalNotebooksRefresh,
+  globalNotebooks,
+  refreshGlobalNotebooks,
+  resetGlobalNotebooks,
+  scheduleRefreshGlobalNotebooks,
+} from './store/notebooks'
+export {
   executeGlobalSearch,
   toggleGlobalOption,
 } from './store/search-actions'

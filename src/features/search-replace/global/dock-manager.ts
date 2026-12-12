@@ -3,7 +3,9 @@ import { createApp } from 'vue'
 import { cancelActiveBatchReplace } from './replace-engine'
 import {
   cancelGlobalHighlightTimers,
+  cancelGlobalNotebooksRefresh,
   globalSearchState,
+  refreshGlobalNotebooks,
 } from './store'
 import GlobalSearchDockView from './ui/GlobalSearchDockView.vue'
 
@@ -51,6 +53,7 @@ export function destroyGlobalSearchDock() {
   // 避免卸载后继续向内核写入变更
   cancelActiveBatchReplace()
   cancelGlobalHighlightTimers()
+  cancelGlobalNotebooksRefresh()
   window.clearTimeout(focusSearchTimer)
   if (dockApp) {
     dockApp.unmount()
@@ -162,6 +165,11 @@ export function toggleGlobalSearchDock(replace = false) {
 
   // 4. 聚焦搜索输入框（带有限重试，等待 Dock 展开动画完成）
   scheduleFocusSearchInput()
+
+  // 5. 唤醒 Dock 时兜底同步一次最新笔记本列表
+  if (currentDockContainer) {
+    void refreshGlobalNotebooks({ reSearchOnPrune: true })
+  }
 }
 
 function scheduleFocusSearchInput(attempt = 0) {

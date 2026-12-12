@@ -287,7 +287,7 @@
     >
       <FilterPillsBar
         :filters="state.filters"
-        :notebooks="notebooks"
+        :notebooks="globalNotebooks"
         @change="onFiltersChange"
       />
       <div class="sfsr-dock-sort-row">
@@ -399,7 +399,6 @@
 </template>
 
 <script setup lang="ts">
-import type { NotebookInfo } from '../kernel-query'
 import type { SavedSearchPreset } from '../saved-presets'
 import type {
   GlobalSearchFilters,
@@ -421,11 +420,12 @@ import {
 } from '../dock-manager'
 import { hasActiveGlobalFilters } from '../filter-utils'
 import { openReplaceHistoryTab } from '../history-tab-manager'
-import { fetchNotebooks } from '../kernel-query'
 import { parseGlobalQuery } from '../query-parser'
 import {
   clearGlobalSearchResults,
   executeGlobalSearch,
+  globalNotebooks,
+  refreshGlobalNotebooks,
   setGlobalQuery,
   setGlobalSortMode,
   globalSearchState as state,
@@ -450,7 +450,6 @@ import VisualDiffModal from './VisualDiffModal.vue'
 
 const inputRef = ref<HTMLInputElement>()
 
-const notebooks = ref<NotebookInfo[]>([])
 const showAdvancedDrawer = ref(false)
 
 // 结果列表窗口化渲染（RF-203）：拼音模式 limit=2000 时不全量渲染 DocAggregateItem
@@ -677,20 +676,24 @@ function togglePresetsMenu() {
   showPresetsModal.value = !showPresetsModal.value
 }
 
-function onApplyPreset(preset: SavedSearchPreset) {
+async function onApplyPreset(preset: SavedSearchPreset) {
   state.query = preset.query
   state.replacement = preset.replacement || ''
   state.options = { ...preset.options }
   state.filters = { ...preset.filters }
   showPresetsModal.value = false
+  await refreshGlobalNotebooks()
   executeGlobalSearch()
 }
 
-onMounted(async () => {
+onMounted(() => {
   registerGlobalSearchInput(inputRef.value || null)
-  try {
-    notebooks.value = await fetchNotebooks()
-  } catch {
+  void refreshGlobalNotebooks({ reSearchOnPrune: true })
+})
+
+watch(showAdvancedDrawer, (open) => {
+  if (open) {
+    void refreshGlobalNotebooks({ reSearchOnPrune: true })
   }
 })
 

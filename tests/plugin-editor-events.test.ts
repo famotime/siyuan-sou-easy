@@ -26,6 +26,8 @@ const loadSettings = vi.fn().mockResolvedValue({
 })
 
 const onEditorContextChanged = vi.fn()
+const scheduleRefreshGlobalNotebooks = vi.fn()
+const cancelGlobalNotebooksRefresh = vi.fn()
 const createEditorContextFromProtyleLike = vi.fn((protyle) => ({
   protyle: protyle.element,
   rootId: protyle.block.rootID,
@@ -42,6 +44,15 @@ vi.mock('@/features/search-replace/store', () => ({
   onEditorContextChanged,
   openPanel: vi.fn(),
 }))
+
+vi.mock('@/features/search-replace/global/store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/search-replace/global/store')>()
+  return {
+    ...actual,
+    cancelGlobalNotebooksRefresh,
+    scheduleRefreshGlobalNotebooks,
+  }
+})
 
 vi.mock('@/features/search-replace/editor', () => ({
   createEditorContextFromProtyleLike,
@@ -125,6 +136,10 @@ describe('plugin editor context events', () => {
       'loaded-protyle-dynamic',
       'loaded-protyle-static',
       'destroy-protyle',
+      'ws-main',
+      'opened-notebook',
+      'closed-notebook',
+      'sync-end',
     ])
     expect((plugin.eventBus.off as ReturnType<typeof vi.fn>).mock.calls.map(([eventName]) => eventName)).toEqual([
       'switch-protyle',
@@ -132,7 +147,53 @@ describe('plugin editor context events', () => {
       'loaded-protyle-dynamic',
       'loaded-protyle-static',
       'destroy-protyle',
+      'ws-main',
+      'opened-notebook',
+      'closed-notebook',
+      'sync-end',
     ])
+    expect(cancelGlobalNotebooksRefresh).toHaveBeenCalled()
+  })
+
+  it('schedules notebook refresh on notebook ws-main commands and direct sync events only', async () => {
+    const { default: FriendlySearchReplacePlugin } = await import('@/index')
+
+    const plugin = new FriendlySearchReplacePlugin(pluginOptions)
+    plugin.i18n = {
+      addTopBarIcon: 'Friendly Search Replace',
+    }
+    plugin.eventBus.on = vi.fn()
+
+    await plugin.onload()
+
+    const calls = (plugin.eventBus.on as ReturnType<typeof vi.fn>).mock.calls
+    const wsMainHandler = calls.find(([eventName]) => eventName === 'ws-main')?.[1] as (event: CustomEvent<any>) => void
+    const openedHandler = calls.find(([eventName]) => eventName === 'opened-notebook')?.[1] as () => void
+    const closedHandler = calls.find(([eventName]) => eventName === 'closed-notebook')?.[1] as () => void
+    const syncEndHandler = calls.find(([eventName]) => eventName === 'sync-end')?.[1] as () => void
+
+    wsMainHandler(new CustomEvent('ws-main', { detail: { cmd: 'setAppearance' } }))
+    expect(scheduleRefreshGlobalNotebooks).not.toHaveBeenCalled()
+
+    for (const cmd of [
+      'mount',
+      'closeBox',
+      'removeBox',
+      'createnotebook',
+      'renamenotebook',
+      'reloadNotebookInfo',
+      'reloadFiletree',
+      'syncMergeResult',
+      'notebookSortChanged',
+    ]) {
+      wsMainHandler(new CustomEvent('ws-main', { detail: { cmd } }))
+    }
+    expect(scheduleRefreshGlobalNotebooks).toHaveBeenCalledTimes(9)
+
+    openedHandler()
+    closedHandler()
+    syncEndHandler()
+    expect(scheduleRefreshGlobalNotebooks).toHaveBeenCalledTimes(12)
   })
 
   it('removes persisted plugin data during uninstall', async () => {

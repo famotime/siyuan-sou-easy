@@ -28,6 +28,10 @@ import {
   REPLACE_HISTORY_TAB_TYPE,
 } from '@/features/search-replace/global/history-tab-manager'
 import { PRESETS_STORAGE } from '@/features/search-replace/global/saved-presets'
+import {
+  cancelGlobalNotebooksRefresh,
+  scheduleRefreshGlobalNotebooks,
+} from '@/features/search-replace/global/store'
 import { TRANSACTION_STORAGE } from '@/features/search-replace/global/transaction-history'
 import { setKeymap } from '@/features/search-replace/kernel'
 import { buildLunariaBusRegistration } from '@/features/search-replace/lunaria-bus'
@@ -40,7 +44,10 @@ import {
 import { detectPluginEnvironment } from '@/features/search-replace/plugin-environment'
 import {
   bindEditorContextEvents,
+  bindNotebookSyncEvents,
+  isNotebookChangeWsCommand,
   unbindEditorContextEvents,
+  unbindNotebookSyncEvents,
 } from '@/features/search-replace/plugin-events'
 import {
   buildIgnoredHotkeys,
@@ -115,6 +122,18 @@ export default class FriendlySearchReplacePlugin extends Plugin {
     protyle?: IProtyle
   }>) => {
     onEditorContextChanged(createEditorContextFromProtyleLike(event?.detail?.protyle))
+  }
+
+  private readonly handleWsMainEvent = (event?: CustomEvent<{
+    cmd?: string
+  }>) => {
+    if (isNotebookChangeWsCommand(event?.detail?.cmd)) {
+      scheduleRefreshGlobalNotebooks()
+    }
+  }
+
+  private readonly handleNotebookSyncEvent = () => {
+    scheduleRefreshGlobalNotebooks()
   }
 
   private readonly openFindPanelCommand = () => {
@@ -274,6 +293,7 @@ export default class FriendlySearchReplacePlugin extends Plugin {
     }
 
     bindEditorContextEvents(this.eventBus, this.handleEditorEvent)
+    bindNotebookSyncEvents(this.eventBus, this.handleWsMainEvent, this.handleNotebookSyncEvent)
     window.addEventListener('keydown', this.handleDocumentKeydown, true)
     this.registerToLunariaBus()
   }
@@ -290,7 +310,9 @@ export default class FriendlySearchReplacePlugin extends Plugin {
     }
     closeGlobalSearchDockAndReturnFocus()
     destroyGlobalSearchDock()
+    cancelGlobalNotebooksRefresh()
     unbindEditorContextEvents(this.eventBus, this.handleEditorEvent)
+    unbindNotebookSyncEvents(this.eventBus, this.handleWsMainEvent, this.handleNotebookSyncEvent)
     window.removeEventListener('keydown', this.handleDocumentKeydown, true)
     destroy()
   }

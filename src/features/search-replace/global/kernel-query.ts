@@ -136,23 +136,48 @@ export async function executeGlobalBlockQuery(
   }
 }
 
+export interface FetchNotebooksResult {
+  ok: boolean
+  notebooks: NotebookInfo[]
+}
+
 /**
- * 获取知识库所有打开的笔记本
+ * 获取知识库所有打开的笔记本（含请求是否成功的标记，供状态同步区分“无打开笔记本”与“请求失败”）
  */
-export async function fetchNotebooks(): Promise<NotebookInfo[]> {
+export async function fetchNotebooksResult(): Promise<FetchNotebooksResult> {
   try {
     // 使用内核 lsNotebooks 接口获取真实笔记本名称与打开状态：
     // 旧的 SQL DISTINCT box 采样方案受 LIMIT 截断且只能显示 box id
     const response = await listNotebooks()
-    return (response.notebooks || [])
-      .filter((notebook) => !notebook.closed)
-      .map((notebook) => ({
-        id: notebook.id,
-        name: notebook.name,
-        icon: notebook.icon,
-        closed: notebook.closed,
-      }))
+    if (!Array.isArray(response?.notebooks)) {
+      return {
+        ok: false,
+        notebooks: [],
+      }
+    }
+    return {
+      ok: true,
+      notebooks: response.notebooks
+        .filter((notebook) => !notebook.closed)
+        .map((notebook) => ({
+          id: notebook.id,
+          name: notebook.name,
+          icon: notebook.icon,
+          closed: notebook.closed,
+        })),
+    }
   } catch {
-    return []
+    return {
+      ok: false,
+      notebooks: [],
+    }
   }
+}
+
+/**
+ * 获取知识库所有打开的笔记本
+ */
+export async function fetchNotebooks(): Promise<NotebookInfo[]> {
+  const result = await fetchNotebooksResult()
+  return result.notebooks
 }
