@@ -10,6 +10,7 @@ import {
   exportAsBlockRefs,
   exportAsEmbedQuery,
   exportAsMarkdownLinks,
+  exportAsPlainText,
 } from '@/features/search-replace/global/export-utils'
 
 describe('export-utils', () => {
@@ -188,10 +189,146 @@ describe('export-utils', () => {
   it('returns empty string when no exportable matches exist', () => {
     expect(exportAsBlockRefs([], '关键词')).toBe('')
     expect(exportAsMarkdownLinks([], '关键词')).toBe('')
+    expect(exportAsPlainText([], '关键词')).toBe('')
   })
 
   it('exports as siyuan embed query syntax', () => {
     const embed = exportAsEmbedQuery(sampleDocs)
     expect(embed).toContain("{{select * from blocks where id in ('block-101')}}")
+  })
+
+  it('exports plain text with lightweight doc grouping, full content, preserved newlines, and no ids or markdown syntax', () => {
+    const docs: DocAggregateNode[] = [
+      {
+        ...sampleDocs[0],
+        rootId: 'root-1',
+        docTitle: 'Vue3实战',
+        matches: [
+          {
+            ...sampleDocs[0].matches[0],
+            blockId: 'block-101',
+            fullContent: '第一段包含超过三十六个字符限制的完整正文内容，不会被截断为省略号，也不附带块 ID',
+            previewText: '第一段截断摘要',
+          },
+          {
+            ...sampleDocs[0].matches[0],
+            matchId: 'm2',
+            blockId: 'block-102',
+            fullContent: '  第一行代码\r\n第二行代码  ',
+            previewText: '第一行代码...',
+          },
+        ],
+      },
+      {
+        ...sampleDocs[0],
+        rootId: 'root-2',
+        docTitle: '表格笔记',
+        matches: [
+          {
+            ...sampleDocs[0].matches[0],
+            matchId: 'm3',
+            blockId: 'table-1',
+            blockType: 't',
+            tableRowText: '名称 | 说明超过三十六个字符限制依然需要完整保留整行内容',
+            fullContent: '名称 | 说明',
+            previewText: '说明...',
+          },
+        ],
+      },
+    ]
+
+    expect(exportAsPlainText(docs, '完整')).toBe([
+      '搜索结果：完整',
+      '',
+      'Vue3实战',
+      '第一段包含超过三十六个字符限制的完整正文内容，不会被截断为省略号，也不附带块 ID',
+      '第一行代码\n第二行代码',
+      '',
+      '表格笔记',
+      '名称 | 说明超过三十六个字符限制依然需要完整保留整行内容',
+    ].join('\n'))
+
+    expect(exportAsPlainText(docs)).toBe([
+      'Vue3实战',
+      '第一段包含超过三十六个字符限制的完整正文内容，不会被截断为省略号，也不附带块 ID',
+      '第一行代码\n第二行代码',
+      '',
+      '表格笔记',
+      '名称 | 说明超过三十六个字符限制依然需要完整保留整行内容',
+    ].join('\n'))
+  })
+
+  it('exports plain text doc-only and mixed results without duplicating doc title', () => {
+    const docOnlyResults: DocAggregateNode[] = [
+      {
+        ...sampleDocs[0],
+        rootId: 'doc-1',
+        docTitle: 'Builder 的美好时代 20261025',
+        matches: [
+          {
+            ...sampleDocs[0].matches[0],
+            matchId: 'm-doc-1',
+            blockId: 'doc-1',
+            rootId: 'doc-1',
+            blockType: 'd',
+            fullContent: 'Builder 的美好时代 20261025',
+            previewText: 'Builder 的美好时代 20261025',
+          },
+        ],
+      },
+      {
+        ...sampleDocs[0],
+        rootId: 'doc-2',
+        docTitle: 'Builder 的美好时代 20261008',
+        matches: [
+          {
+            ...sampleDocs[0].matches[0],
+            matchId: 'm-doc-2',
+            blockId: 'doc-2',
+            rootId: 'doc-2',
+            blockType: 'doc',
+            fullContent: 'Builder 的美好时代 20261008',
+            previewText: 'Builder 的美好时代 20261008',
+          },
+        ],
+      },
+    ]
+
+    expect(exportAsPlainText(docOnlyResults, '美好时代')).toBe([
+      '搜索结果：美好时代',
+      '',
+      'Builder 的美好时代 20261025',
+      'Builder 的美好时代 20261008',
+    ].join('\n'))
+
+    const mixedWithSameDocTitleMatch: DocAggregateNode[] = [
+      docOnlyResults[0],
+      {
+        ...sampleDocs[0],
+        rootId: 'root-mixed',
+        docTitle: 'Vue3实战',
+        matches: [
+          {
+            ...sampleDocs[0].matches[0],
+            matchId: 'm-root-d',
+            blockId: 'root-mixed',
+            rootId: 'root-mixed',
+            blockType: 'd',
+            fullContent: 'Vue3实战',
+            previewText: 'Vue3实战',
+          },
+          sampleDocs[0].matches[0],
+        ],
+      },
+    ]
+
+    expect(exportAsPlainText(mixedWithSameDocTitleMatch, '混排')).toBe([
+      '搜索结果：混排',
+      '',
+      'Builder 的美好时代 20261025',
+      '',
+      'Vue3实战',
+      'Vue3 的核心是响应式机制',
+    ].join('\n'))
   })
 })

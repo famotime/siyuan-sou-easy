@@ -38,6 +38,17 @@
       />
       <span>{{ t('globalExportEmbedSql') }}</span>
     </button>
+    <button
+      class="sfsr-popup-btn"
+      type="button"
+      @click="onExportPlainText"
+    >
+      <WireframeIcon
+        name="copy"
+        :size="13"
+      />
+      <span>{{ t('globalExportPlainText') }}</span>
+    </button>
   </PopupModalShell>
 </template>
 
@@ -51,6 +62,7 @@ import {
   exportAsBlockRefs,
   exportAsEmbedQuery,
   exportAsMarkdownLinks,
+  exportAsPlainText,
 } from '../export-utils'
 import { globalSearchState } from '../store'
 import PopupModalShell from './PopupModalShell.vue'
@@ -67,31 +79,40 @@ function getActiveExportQuery(): string {
   return globalSearchState.searchedQuery.trim() || globalSearchState.query.trim()
 }
 
-async function onExportMarkdown() {
-  const content = exportAsMarkdownLinks(globalSearchState.results, getActiveExportQuery())
+async function runExport(content: string, copiedMessageKey: Parameters<typeof t>[0]) {
   const ok = await copyToClipboard(content)
   emit('close')
   if (ok) {
-    globalSearchState.statusMessage = t('globalExportCopiedMarkdown')
+    globalSearchState.statusMessage = t(copiedMessageKey)
   }
+}
+
+async function onExportMarkdown() {
+  await runExport(
+    exportAsMarkdownLinks(globalSearchState.results, getActiveExportQuery()),
+    'globalExportCopiedMarkdown',
+  )
 }
 
 async function onExportBlockRefs() {
-  const content = exportAsBlockRefs(globalSearchState.results, getActiveExportQuery())
-  const ok = await copyToClipboard(content)
-  emit('close')
-  if (ok) {
-    globalSearchState.statusMessage = t('globalExportCopiedBlockRefs')
-  }
+  await runExport(
+    exportAsBlockRefs(globalSearchState.results, getActiveExportQuery()),
+    'globalExportCopiedBlockRefs',
+  )
 }
 
 async function onExportEmbedSql() {
-  const content = exportAsEmbedQuery(globalSearchState.results)
-  const ok = await copyToClipboard(content)
-  emit('close')
-  if (ok) {
-    globalSearchState.statusMessage = t('globalExportCopiedEmbedSql')
-  }
+  await runExport(
+    exportAsEmbedQuery(globalSearchState.results),
+    'globalExportCopiedEmbedSql',
+  )
+}
+
+async function onExportPlainText() {
+  await runExport(
+    exportAsPlainText(globalSearchState.results, getActiveExportQuery()),
+    'globalExportCopiedPlainText',
+  )
 }
 </script>
 

@@ -10,6 +10,10 @@ function normalizeSingleLine(text: string): string {
   return text.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
+function normalizeMultiLine(text: string): string {
+  return text.replace(/\r\n?/g, '\n').trim()
+}
+
 function truncateBlockPreview(text: string, maxLength = BLOCK_PREVIEW_MAX_LENGTH): string {
   const normalized = normalizeSingleLine(text)
   if (normalized.length <= maxLength) {
@@ -39,10 +43,31 @@ function sanitizeBlockRefAnchor(text: string): string {
   return text.replace(/'/g, '"')
 }
 
+function resolvePlainTextContent(doc: DocAggregateNode, match: GlobalMatchSnippet): string {
+  if (isDocMatch(match)) {
+    return normalizeSingleLine(doc.docTitle)
+  }
+  const raw = [
+    match.tableRowText,
+    match.fullContent,
+    match.previewText,
+    doc.docTitle,
+  ].find((candidate) => Boolean(candidate && candidate.trim())) || ''
+  return normalizeMultiLine(raw)
+}
+
+interface GroupedExportOptions {
+  headerKey: 'globalExportSearchHeader' | 'globalExportPlainTextSearchHeader'
+  formatGroupHeading: (docTitle: string) => string
+  resolveItemText: (doc: DocAggregateNode, match: GlobalMatchSnippet) => string
+  formatItemLine: (blockId: string, text: string) => string
+  skipDocMatchInMixedGroup?: boolean
+}
+
 function formatGroupedExport(
   docNodes: DocAggregateNode[],
   query: string | undefined,
-  formatLine: (blockId: string, label: string) => string,
+  options: GroupedExportOptions,
 ): string {
   const bodyLines: string[] = []
   let inFlatDocList = false
@@ -55,8 +80,8 @@ function formatGroupedExport(
     const isDocOnlyGroup = doc.matches.every(isDocMatch)
     if (isDocOnlyGroup) {
       for (const match of doc.matches) {
-        const label = resolveMatchLabel(doc, match)
-        bodyLines.push(`- ${formatLine(match.blockId, label)}`)
+        const text = options.resolveItemText(doc, match)
+        bodyLines.push(options.formatItemLine(match.blockId, text))
       }
       inFlatDocList = true
       continue
@@ -67,10 +92,13 @@ function formatGroupedExport(
     }
     inFlatDocList = false
 
-    bodyLines.push(`### ${normalizeSingleLine(doc.docTitle)}`)
+    bodyLines.push(options.formatGroupHeading(normalizeSingleLine(doc.docTitle)))
     for (const match of doc.matches) {
-      const label = resolveMatchLabel(doc, match)
-      bodyLines.push(`- ${formatLine(match.blockId, label)}`)
+      if (options.skipDocMatchInMixedGroup && isDocMatch(match)) {
+        continue
+      }
+      const text = options.resolveItemText(doc, match)
+      bodyLines.push(options.formatItemLine(match.blockId, text))
     }
     bodyLines.push('')
   }
@@ -85,25 +113,44 @@ function formatGroupedExport(
     return body
   }
 
-  return `${t('globalExportSearchHeader', { query: normalizedQuery })}\n\n${body}`
+  return `${t(options.headerKey, { query: normalizedQuery })}\n\n${body}`
 }
 
 /**
  * 导出为 Markdown 双链列表
  */
 export function exportAsMarkdownLinks(docNodes: DocAggregateNode[], query?: string): string {
-  return formatGroupedExport(docNodes, query, (blockId, label) => (
-    `[${sanitizeMarkdownLinkText(label)}](siyuan://blocks/${blockId})`
-  ))
+  return formatGroupedExport(docNodes, query, {
+    headerKey: 'globalExportSearchHeader',
+    formatGroupHeading: (docTitle) => `### ${docTitle}`,
+    resolveItemText: resolveMatchLabel,
+    formatItemLine: (blockId, label) => `- [${sanitizeMarkdownLinkText(label)}](siyuan://blocks/${blockId})`,
+  })
 }
 
 /**
  * 导出为思源块引用列表 ((block_id '锚文本'))
  */
 export function exportAsBlockRefs(docNodes: DocAggregateNode[], query?: string): string {
-  return formatGroupedExport(docNodes, query, (blockId, label) => (
-    `((${blockId} '${sanitizeBlockRefAnchor(label)}'))`
-  ))
+  return formatGroupedExport(docNodes, query, {
+    headerKey: 'globalExportSearchHeader',
+    formatGroupHeading: (docTitle) => `### ${docTitle}`,
+    resolveItemText: resolveMatchLabel,
+    formatItemLine: (blockId, label) => `- ((${blockId} '${sanitizeBlockRefAnchor(label)}'))`,
+  })
+}
+
+/**
+ * 导出为纯文本（按文档轻量分组，不含块 ID、链接与 Markdown 列表/标题标记）
+ */
+export function exportAsPlainText(docNodes: DocAggregateNode[], query?: string): string {
+  return formatGroupedExport(docNodes, query, {
+    headerKey: 'globalExportPlainTextSearchHeader',
+    formatGroupHeading: (docTitle) => docTitle,
+    resolveItemText: resolvePlainTextContent,
+    formatItemLine: (_blockId, text) => text,
+    skipDocMatchInMixedGroup: true,
+  })
 }
 
 /**
