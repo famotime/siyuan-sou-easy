@@ -62,4 +62,24 @@ describe('search highlight styling', () => {
     expect(stylesheet).toContain('0 0 0 3px rgba(9, 12, 18, 0.82)')
     expect(stylesheet).toContain('0 24px 54px rgba(0, 0, 0, 0.48)')
   })
+
+  it('derives sidebar search match highlight tokens from --sfsr-highlight-color with dark-mode contrast tuning', () => {
+    const stylesheet = readFileSync(resolve(__dirname, '../src/index.scss'), 'utf-8')
+    const docAggregateItem = readFileSync(
+      resolve(__dirname, '../src/features/search-replace/global/ui/DocAggregateItem.vue'),
+      'utf-8',
+    )
+
+    expect(stylesheet).toContain('--sfsr-highlight-bg: color-mix(in srgb, var(--sfsr-highlight-color) 32%, transparent);')
+    expect(stylesheet).toContain('--sfsr-highlight-border: color-mix(in srgb, var(--sfsr-highlight-color) 62%, transparent);')
+    expect(stylesheet).toContain('--sfsr-highlight-bg: color-mix(in srgb, var(--sfsr-highlight-color) 24%, transparent);')
+    expect(stylesheet).toContain('--sfsr-highlight-border: color-mix(in srgb, var(--sfsr-highlight-color) 56%, transparent);')
+    expect(stylesheet).not.toContain('--b3-theme-secondary-light')
+
+    expect(docAggregateItem).toContain('var(--sfsr-highlight-bg, color-mix(in srgb, var(--sfsr-highlight-color, #ffc400) 28%, transparent))')
+    expect(docAggregateItem).toContain('var(--sfsr-highlight-border, color-mix(in srgb, var(--sfsr-highlight-color, #ffc400) 56%, transparent))')
+    expect(docAggregateItem).toContain('color: var(--sfsr-text-primary, var(--b3-theme-on-background, #222222));')
+    expect(docAggregateItem).not.toContain('#ffe58f')
+    expect(docAggregateItem).not.toContain('--b3-theme-secondary-light')
+  })
 })

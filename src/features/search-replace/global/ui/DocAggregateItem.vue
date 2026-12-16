@@ -304,8 +304,9 @@ function formatBlockType(type: GlobalBlockType, match?: GlobalMatchSnippet): str
 }
 
 .sfsr-match-item__highlight {
-  background-color: var(--sfsr-highlight-bg, var(--b3-theme-secondary-light, #ffe58f));
-  color: var(--b3-theme-on-background, #222222);
+  background-color: var(--sfsr-highlight-bg, color-mix(in srgb, var(--sfsr-highlight-color, #ffc400) 28%, transparent));
+  color: var(--sfsr-text-primary, var(--b3-theme-on-background, #222222));
+  box-shadow: inset 0 0 0 1px var(--sfsr-highlight-border, color-mix(in srgb, var(--sfsr-highlight-color, #ffc400) 56%, transparent));
   font-weight: 600;
   padding: 0 2px;
   border-radius: 2px;
