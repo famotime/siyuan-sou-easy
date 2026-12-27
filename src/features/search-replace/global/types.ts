@@ -116,6 +116,8 @@ export interface ParsedGlobalQuery {
   dateFilter?: string
 }
 
+export type GlobalSearchScope = 'doc' | 'heading' | 'all'
+
 export interface GlobalSearchStateModel {
   query: string
   searchedQuery: string
@@ -130,6 +132,7 @@ export interface GlobalSearchStateModel {
     useRegex: boolean
     pinyin: boolean
     docOnly: boolean
+    searchScope?: GlobalSearchScope
   }
   filters: GlobalSearchFilters
   sortMode: GlobalSearchSortMode

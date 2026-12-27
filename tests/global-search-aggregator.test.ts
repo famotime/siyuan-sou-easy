@@ -227,6 +227,50 @@ describe('doc-aggregator', () => {
       expect(docs[0].matches).toHaveLength(1)
       expect(docs[0].matches[0].blockType).toBe('d')
     })
+
+    it('keeps document and heading blocks while filtering out paragraphs when searchScope is heading', () => {
+      const blocks: RawBlockRecord[] = [
+        {
+          id: 'doc-1',
+          root_id: 'doc-1',
+          box: 'box-1',
+          path: '/d1.sy',
+          hpath: '/知识库/深圳绿道',
+          content: '深圳绿道',
+          type: 'd',
+          created: '20261005100000',
+          updated: '20261005100000',
+        },
+        {
+          id: 'b-h1',
+          root_id: 'doc-2',
+          box: 'box-1',
+          path: '/d2.sy',
+          hpath: '/知识库/旅行计划',
+          content: '深圳路线',
+          type: 'h',
+          subtype: 'h2',
+          created: '20261005100000',
+          updated: '20261005110000',
+        },
+        {
+          id: 'b-p2',
+          root_id: 'doc-3',
+          box: 'box-1',
+          path: '/d3.sy',
+          hpath: '/知识库/其他文章',
+          content: '只有段落包含深圳',
+          type: 'p',
+          created: '20261005100000',
+          updated: '20261005110000',
+        },
+      ]
+
+      const docs = aggregateBlocksToDocs(blocks, '深圳', { searchScope: 'heading' })
+      expect(docs.map((d) => d.rootId)).toEqual(['doc-1', 'doc-2'])
+      expect(docs[0].matches[0].blockType).toBe('d')
+      expect(docs[1].matches[0].blockType).toBe('h')
+    })
   })
 
   describe('sortDocAggregateNodes', () => {

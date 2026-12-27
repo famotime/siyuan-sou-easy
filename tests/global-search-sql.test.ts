@@ -4,11 +4,22 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest'
 import {
   buildGlobalSearchSql,
   escapeSqlString,
+  executeGlobalBlockQuery,
 } from '@/features/search-replace/global/kernel-query'
+
+const { querySqlMock } = vi.hoisted(() => ({
+  querySqlMock: vi.fn(),
+}))
+
+vi.mock('@/features/search-replace/kernel', () => ({
+  querySql: querySqlMock,
+  listNotebooks: vi.fn(),
+}))
 
 describe('kernel-query SQL builder', () => {
   it('escapes single quotes correctly', () => {
@@ -58,6 +69,35 @@ describe('kernel-query SQL builder', () => {
   it('builds SQL with docOnly option filtering type = \'d\'', () => {
     const sql = buildGlobalSearchSql('test', {}, { docOnly: true })
     expect(sql).toContain("type = 'd'")
+  })
+
+  it('builds SQL with searchScope heading filtering type IN (\'d\', \'h\')', () => {
+    const sql = buildGlobalSearchSql('test', {}, { searchScope: 'heading' })
+    expect(sql).toContain("type IN ('d', 'h')")
+  })
+
+  it('builds SQL with searchScope all without forcing type restriction', () => {
+    const sql = buildGlobalSearchSql('test', {}, { searchScope: 'all', docOnly: true })
+    expect(sql).not.toContain("type = 'd'")
+    expect(sql).not.toContain("type IN ('d', 'h')")
+  })
+
+  it('executes two parallel SQL queries for searchScope heading and merges results', async () => {
+    querySqlMock.mockReset()
+    querySqlMock
+      .mockResolvedValueOnce([{ id: 'doc-1', root_id: 'doc-1', type: 'd', content: '思源指南' }])
+      .mockResolvedValueOnce([{ id: 'h-1', root_id: 'doc-2', type: 'h', content: '思源安装' }])
+
+    const rows = await executeGlobalBlockQuery('思源', {}, { searchScope: 'heading', limit: 200 })
+
+    expect(querySqlMock).toHaveBeenCalledTimes(2)
+    const firstSql = querySqlMock.mock.calls[0][0] as string
+    const secondSql = querySqlMock.mock.calls[1][0] as string
+    expect(firstSql).toContain("type = 'd'")
+    expect(firstSql).toContain('LIMIT 200')
+    expect(secondSql).toContain("type IN ('h')")
+    expect(secondSql).toContain('LIMIT 200')
+    expect(rows.map((r) => r.id)).toEqual(['doc-1', 'h-1'])
   })
 
   it('builds SQL with parsedQuery containing multiple positive terms and exclude terms', () => {

@@ -25,6 +25,7 @@ export function createInitialGlobalSearchState(): GlobalSearchStateModel {
       useRegex: false,
       pinyin: false,
       docOnly: true,
+      searchScope: 'doc',
     },
     filters: {
       tags: [],

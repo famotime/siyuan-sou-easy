@@ -1,3 +1,4 @@
+import type { GlobalSearchScope } from '../types'
 import { t } from '@/i18n/runtime'
 import {
   aggregateBlocksToDocs,
@@ -22,7 +23,24 @@ import {
 let inFlightSearchCount = 0
 
 export function toggleGlobalOption(option: keyof typeof globalSearchState.options) {
+  if (option === 'searchScope') {
+    const next: GlobalSearchScope = globalSearchState.options.searchScope === 'doc' ? 'all' : 'doc'
+    setGlobalSearchScope(next)
+    return
+  }
   globalSearchState.options[option] = !globalSearchState.options[option]
+  if (option === 'docOnly') {
+    globalSearchState.options.searchScope = globalSearchState.options.docOnly ? 'doc' : 'all'
+  }
+  const current = globalSearchState.query.trim()
+  if (current && current === globalSearchState.searchedQuery) {
+    executeGlobalSearch()
+  }
+}
+
+export function setGlobalSearchScope(scope: GlobalSearchScope) {
+  globalSearchState.options.searchScope = scope
+  globalSearchState.options.docOnly = scope === 'doc'
   const current = globalSearchState.query.trim()
   if (current && current === globalSearchState.searchedQuery) {
     executeGlobalSearch()
@@ -58,9 +76,12 @@ export async function executeGlobalSearch() {
       dateRange: parsedDateRange ?? globalSearchState.filters.dateRange,
     }
 
-    // 类型过滤与"仅文档"互斥：选中类型胶囊或使用 type: 语法时自动关闭仅文档，
-    // 否则 SQL 强制 type='d' 会静默吞掉类型过滤
-    const effectiveDocOnly = globalSearchState.options.docOnly && effectiveFilters.types.length === 0
+    // 类型过滤与"仅文档/仅标题"互斥：选中类型胶囊或使用 type: 语法时自动临时放开为全文范围，
+    // 否则 SQL 强制 type='d' / type IN ('d','h') 会静默吞掉类型过滤
+    const rawScope: GlobalSearchScope = globalSearchState.options.searchScope
+      ?? (globalSearchState.options.docOnly ? 'doc' : 'all')
+    const effectiveScope: GlobalSearchScope = effectiveFilters.types.length > 0 ? 'all' : rawScope
+    const effectiveDocOnly = effectiveScope === 'doc'
 
     const keyword = parsed.textQuery || raw
     const sqlKeyword = globalSearchState.options.pinyin ? '' : keyword
@@ -70,6 +91,7 @@ export async function executeGlobalSearch() {
       limit: queryLimit,
       useRegex: globalSearchState.options.useRegex || globalSearchState.options.pinyin,
       docOnly: effectiveDocOnly,
+      searchScope: effectiveScope,
       parsedQuery: globalSearchState.options.pinyin ? undefined : parsed,
     })
     if (globalSearchRevision.isStale(revision)) {
@@ -82,6 +104,7 @@ export async function executeGlobalSearch() {
       useRegex: globalSearchState.options.useRegex,
       pinyin: globalSearchState.options.pinyin,
       docOnly: effectiveDocOnly,
+      searchScope: effectiveScope,
       parsedQuery: parsed,
     })
 

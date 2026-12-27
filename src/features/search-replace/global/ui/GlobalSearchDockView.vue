@@ -237,24 +237,45 @@
           </button>
         </div>
 
-        <label
-          class="sfsr-dock-opt-btn sfsr-dock-opt-chip b3-tooltips b3-tooltips__s"
-          :class="{ 'sfsr-dock-opt-btn--active': state.options.docOnly }"
-          :aria-label="state.options.docOnly ? t('globalDockDocOnlyOn') : t('globalDockDocOnlyOff')"
+        <div
+          class="sfsr-dock-segmented-group sfsr-dock-scope-group"
+          role="group"
+          :aria-label="t('globalDockScopeGroupLabel')"
         >
-          <input
-            type="checkbox"
-            class="sfsr-dock-switch"
-            :checked="state.options.docOnly"
-            style="display: none;"
-            @change="toggleGlobalOption('docOnly')"
+          <button
+            class="sfsr-dock-opt-btn sfsr-dock-scope-btn b3-tooltips b3-tooltips__s"
+            :class="{ 'sfsr-dock-opt-btn--active': state.options.searchScope === 'doc' }"
+            type="button"
+            data-scope="doc"
+            :aria-pressed="state.options.searchScope === 'doc'"
+            :aria-label="t('globalDockScopeDocTooltip')"
+            @click="setGlobalSearchScope('doc')"
           >
-          <WireframeIcon
-            name="document"
-            :size="11"
-          />
-          <span class="sfsr-dock-chip-text">{{ t('globalDockDocOnlyChip') }}</span>
-        </label>
+            {{ t('globalDockScopeDocChip') }}
+          </button>
+          <button
+            class="sfsr-dock-opt-btn sfsr-dock-scope-btn b3-tooltips b3-tooltips__s"
+            :class="{ 'sfsr-dock-opt-btn--active': state.options.searchScope === 'heading' }"
+            type="button"
+            data-scope="heading"
+            :aria-pressed="state.options.searchScope === 'heading'"
+            :aria-label="t('globalDockScopeHeadingTooltip')"
+            @click="setGlobalSearchScope('heading')"
+          >
+            {{ t('globalDockScopeHeadingChip') }}
+          </button>
+          <button
+            class="sfsr-dock-opt-btn sfsr-dock-scope-btn b3-tooltips b3-tooltips__s"
+            :class="{ 'sfsr-dock-opt-btn--active': state.options.searchScope === 'all' }"
+            type="button"
+            data-scope="all"
+            :aria-pressed="state.options.searchScope === 'all'"
+            :aria-label="t('globalDockScopeAllTooltip')"
+            @click="setGlobalSearchScope('all')"
+          >
+            {{ t('globalDockScopeAllChip') }}
+          </button>
+        </div>
 
         <button
           class="sfsr-dock-opt-btn sfsr-dock-collapse-btn b3-tooltips b3-tooltips__sw"
@@ -427,6 +448,7 @@ import {
   globalNotebooks,
   refreshGlobalNotebooks,
   setGlobalQuery,
+  setGlobalSearchScope,
   setGlobalSortMode,
   globalSearchState as state,
   toggleAllDocsCollapse,
@@ -627,8 +649,9 @@ function onToggleCollapseAll() {
 
 function onFiltersChange(newFilters: GlobalSearchFilters) {
   state.filters = { ...newFilters }
-  // 选中类型胶囊时自动关闭“仅文档”，否则 SQL 强制 type='d' 会吞掉类型过滤
-  if (newFilters.types && newFilters.types.length > 0 && state.options.docOnly) {
+  // 选中类型胶囊时自动切换为“全文”范围，否则 SQL 强制 type='d' / type IN ('d','h') 会吞掉类型过滤
+  if (newFilters.types && newFilters.types.length > 0 && state.options.searchScope !== 'all') {
+    state.options.searchScope = 'all'
     state.options.docOnly = false
   }
   const currentQuery = state.query.trim()
@@ -679,7 +702,12 @@ function togglePresetsMenu() {
 async function onApplyPreset(preset: SavedSearchPreset) {
   state.query = preset.query
   state.replacement = preset.replacement || ''
-  state.options = { ...preset.options }
+  const searchScope = preset.options.searchScope ?? (preset.options.docOnly ? 'doc' : 'all')
+  state.options = {
+    ...preset.options,
+    searchScope,
+    docOnly: searchScope === 'doc',
+  }
   state.filters = { ...preset.filters }
   showPresetsModal.value = false
   await refreshGlobalNotebooks()
@@ -1066,6 +1094,11 @@ onUnmounted(() => {
 
 .sfsr-dock-opt-chip {
   padding: 0 6px;
+}
+
+.sfsr-dock-scope-btn {
+  padding: 0 5px;
+  white-space: nowrap;
 }
 
 .sfsr-dock-chip-text {

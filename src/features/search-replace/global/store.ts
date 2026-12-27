@@ -22,6 +22,7 @@ export {
 } from './store/notebooks'
 export {
   executeGlobalSearch,
+  setGlobalSearchScope,
   toggleGlobalOption,
 } from './store/search-actions'
 export {

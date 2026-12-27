@@ -1,5 +1,6 @@
 import type {
   GlobalSearchFilters,
+  GlobalSearchScope,
   ParsedGlobalQuery,
   RawBlockRecord,
 } from './types'
@@ -20,7 +21,17 @@ export interface BuildGlobalSearchSqlOptions {
   offset?: number
   useRegex?: boolean
   docOnly?: boolean
+  searchScope?: GlobalSearchScope
   parsedQuery?: Pick<ParsedGlobalQuery, 'mustInclude' | 'orGroups' | 'exclude'>
+}
+
+export function resolveGlobalSearchScope(
+  options: Pick<BuildGlobalSearchSqlOptions, 'docOnly' | 'searchScope'>,
+): GlobalSearchScope {
+  if (options.searchScope === 'doc' || options.searchScope === 'heading' || options.searchScope === 'all') {
+    return options.searchScope
+  }
+  return options.docOnly ? 'doc' : 'all'
 }
 
 /**
@@ -93,9 +104,15 @@ export function buildGlobalSearchSql(
     whereClauses.push(`(${tagConditions.join(' OR ')})`)
   }
 
-  // 块类型过滤（当启用仅搜索文档时，限制仅搜索文档根块 type = 'd'）
-  if (options.docOnly) {
+  // 块类型过滤：
+  // - 仅文档 (doc): 限制 type = 'd'（命中思源内核 idx_blocks_recent_d 部分索引）
+  // - 仅标题 (heading): 限制 type IN ('d', 'h')（同时覆盖文档名与文档内标题）
+  // - 全文 (all): 仅在显式指定 filters.types 时限制块类型
+  const effectiveScope = resolveGlobalSearchScope(options)
+  if (effectiveScope === 'doc') {
     whereClauses.push(`type = 'd'`)
+  } else if (effectiveScope === 'heading') {
+    whereClauses.push(`type IN ('d', 'h')`)
   } else if (filters.types && filters.types.length > 0) {
     const typesStr = filters.types.map((t) => `'${escapeSqlString(t)}'`).join(',')
     whereClauses.push(`type IN (${typesStr})`)
@@ -119,13 +136,50 @@ export function buildGlobalSearchSql(
 }
 
 /**
- * 执行底层 SQL 全库检索
+ * 执行底层 SQL 全库检索。
+ * 当 searchScope 为 'heading' 时，拆分为两路并行查询：
+ * 1) 文档根块 (type = 'd') 走思源 idx_blocks_recent_d 部分索引；
+ * 2) 文档内标题 (type = 'h') 独立使用 LIMIT 配额，避免大量标题挤占文档名命中。
  */
 export async function executeGlobalBlockQuery(
   keyword: string,
   filters: GlobalSearchFilters = {},
   options: BuildGlobalSearchSqlOptions = {},
 ): Promise<RawBlockRecord[]> {
+  const effectiveScope = resolveGlobalSearchScope(options)
+  if (effectiveScope === 'heading') {
+    const docSql = buildGlobalSearchSql(keyword, filters, {
+      ...options,
+      docOnly: true,
+      searchScope: 'doc',
+    })
+    const headingSql = buildGlobalSearchSql(
+      keyword,
+      {
+        ...filters,
+        types: ['h'],
+      },
+      {
+        ...options,
+        docOnly: false,
+        searchScope: 'all',
+      },
+    )
+    try {
+      const [docRecords, headingRecords] = await Promise.all([
+        querySql(docSql),
+        querySql(headingSql),
+      ])
+      return [
+        ...((docRecords || []) as RawBlockRecord[]),
+        ...((headingRecords || []) as RawBlockRecord[]),
+      ]
+    } catch (error) {
+      console.error('executeGlobalBlockQuery failed:', error)
+      return []
+    }
+  }
+
   const sql = buildGlobalSearchSql(keyword, filters, options)
   try {
     const records = await querySql(sql)

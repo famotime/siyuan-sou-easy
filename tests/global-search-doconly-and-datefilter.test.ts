@@ -32,6 +32,7 @@ describe('global search docOnly/type-filter interplay and date filter mapping', 
     globalSearchState.searching = false
     globalSearchState.error = undefined
     globalSearchState.options.docOnly = true
+    globalSearchState.options.searchScope = 'doc'
     globalSearchState.filters = {}
     globalSearchState.sortMode = 'relevance'
     clearGlobalSearchResults()
@@ -67,6 +68,19 @@ describe('global search docOnly/type-filter interplay and date filter mapping', 
     const options = executeGlobalBlockQuery.mock.calls[0][2] as { docOnly: boolean }
     expect(filters.types).toEqual(['p'])
     expect(options.docOnly).toBe(false)
+  })
+
+  it('auto-switches heading scope to all when type syntax is present in the query', async () => {
+    globalSearchState.options.docOnly = false
+    globalSearchState.options.searchScope = 'heading'
+    setGlobalQuery('type:c 思源')
+    await executeGlobalSearch()
+
+    const filters = executeGlobalBlockQuery.mock.calls[0][1] as GlobalSearchFilters
+    const options = executeGlobalBlockQuery.mock.calls[0][2] as { docOnly: boolean, searchScope: string }
+    expect(filters.types).toEqual(['c'])
+    expect(options.docOnly).toBe(false)
+    expect(options.searchScope).toBe('all')
   })
 
   it('maps updated: query syntax into the SQL date range', async () => {

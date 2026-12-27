@@ -122,7 +122,7 @@ describe('global Search Dock & Doc Item UI Redesign (阶段二测试)', () => {
     // 3. 验证选项栏分段状态按钮（Aa, \b, .*, 拼）具有独立 tooltips 与动态状态 aria-label，且父容器未截断
     const segGroup = container.querySelector('.sfsr-dock-segmented-group')
     expect(segGroup).not.toBeNull()
-    const segButtons = container.querySelectorAll('.sfsr-dock-segmented-group .sfsr-dock-opt-btn')
+    const segButtons = segGroup!.querySelectorAll('.sfsr-dock-opt-btn')
     expect(segButtons.length).toBe(4)
     expect(segButtons[0].classList.contains('b3-tooltips__se')).toBe(true) // Aa 最左侧向右下展开防左截断
     expect(segButtons[0].getAttribute('aria-label')).toContain('区分大小写')
@@ -132,6 +132,17 @@ describe('global Search Dock & Doc Item UI Redesign (阶段二测试)', () => {
     expect(segButtons[3].getAttribute('aria-label')).toContain('拼音搜索')
 
     for (const btn of segButtons) {
+      expect(btn.classList.contains('b3-tooltips')).toBe(true)
+      expect(btn.hasAttribute('aria-label')).toBe(true)
+    }
+
+    // 3.1 验证搜索范围分段按钮（仅文档 / 仅标题 / 全文）
+    const scopeGroup = container.querySelector('.sfsr-dock-scope-group')
+    expect(scopeGroup).not.toBeNull()
+    const scopeButtons = scopeGroup!.querySelectorAll('.sfsr-dock-scope-btn')
+    expect(scopeButtons.length).toBe(3)
+    expect(Array.from(scopeButtons).map((b) => b.getAttribute('data-scope'))).toEqual(['doc', 'heading', 'all'])
+    for (const btn of scopeButtons) {
       expect(btn.classList.contains('b3-tooltips')).toBe(true)
       expect(btn.hasAttribute('aria-label')).toBe(true)
     }

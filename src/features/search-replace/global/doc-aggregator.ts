@@ -2,6 +2,7 @@ import type {
   ContextSnippetSegment,
   DocAggregateNode,
   GlobalMatchSnippet,
+  GlobalSearchScope,
   GlobalSearchSortMode,
   MatchOccurrence,
   ParsedGlobalQuery,
@@ -17,6 +18,7 @@ export interface AggregateBlocksOptions {
   useRegex?: boolean
   pinyin?: boolean
   docOnly?: boolean
+  searchScope?: GlobalSearchScope
   parsedQuery?: ParsedGlobalQuery
 }
 
@@ -634,9 +636,13 @@ export function aggregateBlocksToDocs(
   query: string,
   options: AggregateBlocksOptions = {},
 ): DocAggregateNode[] {
-  const targetBlocks = options.docOnly
+  const effectiveScope: GlobalSearchScope = options.searchScope
+    ?? (options.docOnly ? 'doc' : 'all')
+  const targetBlocks = effectiveScope === 'doc'
     ? blocks.filter((b) => b.type === 'd')
-    : blocks
+    : effectiveScope === 'heading'
+      ? blocks.filter((b) => b.type === 'd' || b.type === 'h')
+      : blocks
 
   const docMap = new Map<string, {
     rootId: string

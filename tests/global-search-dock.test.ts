@@ -30,9 +30,14 @@ describe('dock-manager', () => {
     // 展开/折叠替换行按钮
     expect(dockEl.querySelector('.sfsr-dock-toggle-replace-btn')).not.toBeNull()
 
-    const docOnlySwitch = dockEl.querySelector('.sfsr-dock-switch') as HTMLInputElement | null
-    expect(docOnlySwitch).not.toBeNull()
-    expect(docOnlySwitch?.checked).toBe(true)
+    const scopeGroup = dockEl.querySelector('.sfsr-dock-scope-group')
+    expect(scopeGroup).not.toBeNull()
+    const docBtn = scopeGroup?.querySelector('[data-scope="doc"]') as HTMLButtonElement | null
+    const headingBtn = scopeGroup?.querySelector('[data-scope="heading"]') as HTMLButtonElement | null
+    const allBtn = scopeGroup?.querySelector('[data-scope="all"]') as HTMLButtonElement | null
+    expect(docBtn?.getAttribute('aria-pressed')).toBe('true')
+    expect(headingBtn?.getAttribute('aria-pressed')).toBe('false')
+    expect(allBtn?.getAttribute('aria-pressed')).toBe('false')
 
     const collapseBtn = dockEl.querySelector('.sfsr-dock-collapse-btn') as HTMLButtonElement | null
     expect(collapseBtn).not.toBeNull()

@@ -48,6 +48,7 @@ describe('global search revision guard', () => {
     globalSearchState.error = undefined
     // 用非文档块记录驱动聚合器，关闭"仅文档"过滤
     globalSearchState.options.docOnly = false
+    globalSearchState.options.searchScope = 'all'
     clearGlobalSearchResults()
   })
 
